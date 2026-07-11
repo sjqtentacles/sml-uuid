@@ -107,6 +107,36 @@ reproducible identifiers.
 | `equals : uuid * uuid -> bool` | Structural equality. |
 | `bytes : uuid -> Word8Vector.vector` | The 16 raw bytes. |
 
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+generates v4/v7/v5 UUIDs from literal seeds (no unseeded RNG, no system
+clock) and exercises parsing and equality (output is byte-identical under
+MLton and Poly/ML):
+
+```
+=== sml-uuid demo ===
+
+-- v4 (random, deterministic seeded source) --
+  71471d94-ec89-43c7-84bc-d8cfcb3cc5a6  (version 4)
+
+-- v7 (time-ordered: fixed millis + seeded random tail) --
+  018bcfe5-6800-7fe8-8767-60a188a5c786
+  018bcfe5-6801-7fe8-8767-60a188a5c786
+  lexicographically monotonic = true
+
+-- v5 (name-based, deterministic SHA-1 hash) --
+  v5 dns example.com = cfbff0d1-9375-5685-968c-48ce8b15ae17
+  repeatable          = true
+
+-- parse round-trip --
+  fromString (toString id5a) roundtrips = true
+  fromString "not-a-uuid" = NONE
+
+-- nil UUID --
+  00000000-0000-0000-0000-000000000000  (version 0)
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
