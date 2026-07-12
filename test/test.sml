@@ -155,6 +155,84 @@ struct
     (* ---- equals discriminates ---- *)
     val () = check "different uuids not equal" (not (U.equals (u4, U.nil_)))
     val () = check "v4 differs from all-FF v4" (not (U.equals (u4, uff)))
+
+    (* ---- sml-check properties ---- *)
+    val () = section "sml-check properties"
+
+    (* A byte source built from a generated 16-byte list, cycling if ever
+       asked for more (v4 only ever pulls exactly 16). Pure and reproducible:
+       the same generated list always yields the same source. *)
+    fun mkByteSource (ws : Word8.word list) : unit -> Word8.word =
+      let
+        val arr = Array.fromList ws
+        val n = Array.length arr
+        val idx = ref 0
+      in
+        fn () => let val v = Array.sub (arr, !idx mod n)
+                 in idx := !idx + 1; v end
+      end
+
+    val genByte = Check.map Word8.fromInt (Check.choose (0, 255))
+    val genBytes16 = Check.listOfLen 16 genByte
+    val genV4 = Check.map (fn ws => U.v4 (mkByteSource ws)) genBytes16
+
+    (* A safe printable-ASCII name generator for v5 (name-based, deterministic
+       from namespace + name -- no system randomness involved). *)
+    val genName = Check.stringOf (Check.charRange (Char.chr 32, Char.chr 126))
+
+    (* prop: parse (toString u) round-trips to an equal uuid. *)
+    val () =
+      Harness.check "prop: fromString (toString u) = SOME u"
+        (case Check.quickCheck
+                (Check.forAll genV4 U.toString
+                   (fn u => case U.fromString (U.toString u) of
+                                SOME u' => U.equals (u, u')
+                              | NONE => false)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* prop: toString always produces the canonical 8-4-4-4-12 shape: 36
+       characters with hyphens at positions 8, 13, 18, 23. *)
+    val () =
+      Harness.check "prop: toString has 36 chars with hyphens at 8/13/18/23"
+        (case Check.quickCheck
+                (Check.forAll genV4 U.toString
+                   (fn u =>
+                      let val s = U.toString u
+                      in
+                        String.size s = 36
+                        andalso String.sub (s, 8) = #"-"
+                        andalso String.sub (s, 13) = #"-"
+                        andalso String.sub (s, 18) = #"-"
+                        andalso String.sub (s, 23) = #"-"
+                      end)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* prop: v5 is a pure function of (namespace, name) -- the same name
+       always produces an equal uuid. *)
+    val () =
+      Harness.check "prop: v5 is deterministic in (namespace, name)"
+        (case Check.quickCheck
+                (Check.forAll genName (fn s => s)
+                   (fn name =>
+                      U.equals (U.v5 {namespace = U.namespaceDns, name = name},
+                                U.v5 {namespace = U.namespaceDns, name = name}))) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* prop: distinct names (same namespace) produce distinct v5 uuids. *)
+    val () =
+      Harness.check "prop: v5 distinct names yield distinct uuids"
+        (case Check.quickCheck
+                (Check.forAll
+                   (Check.filter (fn (a, b) => a <> b) (Check.tuple2 (genName, genName)))
+                   (fn (a, b) => a ^ " vs " ^ b)
+                   (fn (a, b) =>
+                      not (U.equals (U.v5 {namespace = U.namespaceDns, name = a},
+                                     U.v5 {namespace = U.namespaceDns, name = b})))) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
   in
     Harness.run ()
   end

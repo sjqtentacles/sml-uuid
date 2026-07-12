@@ -1,4 +1,5 @@
 package github.com/sjqtentacles/sml-uuid
 
 require {
+  github.com/sjqtentacles/sml-check
 }
