@@ -98,7 +98,7 @@ reproducible identifiers.
 | --- | --- |
 | `v4 : (unit -> Word8.word) -> uuid` | Random UUID from a byte source. |
 | `v5 : { namespace : uuid, name : string } -> uuid` | Name-based (SHA-1) UUID. |
-| `v7 : { millis : IntInf.int, randByte : unit -> Word8.word } -> uuid` | Time-ordered UUID. |
+| `v7 : { millis : IntInf.int, randByte : unit -> Word8.word } -> uuid` | Time-ordered UUID. Raises `Domain` unless `0 <= millis < 2^48`. |
 | `namespaceDns`, `namespaceUrl`, `namespaceOid`, `namespaceX500 : uuid` | Standard RFC 4122 namespaces for v5. |
 | `toString : uuid -> string` | Canonical lowercase 8-4-4-4-12 form. |
 | `fromString : string -> uuid option` | Parse (case-insensitive); `NONE` if malformed. |

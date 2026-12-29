@@ -27,6 +27,9 @@ sig
 
   (* Generate from a caller-supplied byte source. *)
   val v4 : (unit -> Word8.word) -> uuid
+
+  (* `millis` must fit the 48-bit timestamp field, 0 <= millis < 2^48; `v7`
+     raises `Domain` otherwise, before drawing any random byte. *)
   val v7 : { millis : IntInf.int, randByte : unit -> Word8.word } -> uuid
 
   (* Name-based v5: SHA-1 of the namespace bytes followed by the name. *)
