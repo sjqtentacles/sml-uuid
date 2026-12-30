@@ -42,8 +42,12 @@ struct
         Word8Vector.tabulate (16, fn i => Array.sub (arr, i))
       end
 
+  (* the v7 timestamp field is 48 bits, unsigned *)
+  val two48 : IntInf.int = IntInf.pow (2, 48)
+
   fun v7 {millis, randByte} =
       let
+        val () = if millis < 0 orelse millis >= two48 then raise Domain else ()
         (* 48-bit big-endian millis in bytes 0..5 *)
         fun msByte k =
             let val shift = Word.fromInt (8 * (5 - k))

@@ -74,6 +74,16 @@ struct
         check "v7 monotonic by timestamp" (a < b andalso b < c)
       end
 
+    (* v7 timestamp range: 48 bits unsigned, anything else raises Domain *)
+    fun v7str m = U.toString (U.v7 {millis = m, randByte = constByte 0})
+    fun v7domain m = (ignore (v7str m); false) handle Domain => true
+    val () = check "v7 millis = 0"
+                   (v7str 0 = "00000000-0000-7000-8000-000000000000")
+    val () = check "v7 millis = 2^48-1"
+                   (v7str 281474976710655 = "ffffffff-ffff-7000-8000-000000000000")
+    val () = check "v7 millis = 2^48 raises Domain" (v7domain 281474976710656)
+    val () = check "v7 millis = ~1 raises Domain" (v7domain (~1))
+
     (* ---- toString / fromString round-trip ---- *)
     val () = check "fromString of v4 round-trips"
                    (case U.fromString (U.toString u4) of
